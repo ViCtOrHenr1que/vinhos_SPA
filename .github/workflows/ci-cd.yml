@@ -1,0 +1,163 @@
+# Pipeline de integração e entrega contínua da Taça & Terroir.
+#
+#   Dependências ──┬── Qualidade ──┬── Build (artefato)
+#                  └── Testes ─────┘
+#
+# Qualquer falha interrompe o pipeline: o build só é gerado se todas as
+# verificações anteriores passarem.
+
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Uma execução por branch ou PR. Em PRs, um novo push cancela a execução anterior;
+# na main, as execuções terminam em ordem para não interromper uma publicação.
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Menor privilégio: por padrão, o GITHUB_TOKEN só pode ler o repositório.
+# Jobs que precisam de mais permissões as declaram individualmente.
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    name: Dependências
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      # A chave muda sempre que o package.json, o lockfile ou a versão do Node mudam.
+      - name: Restaurar node_modules do cache
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package.json', 'package-lock.json') }}
+
+      # `npm ci` instala exatamente o que está no package-lock.json e falha se ele
+      # estiver dessincronizado do package.json.
+      - name: Instalar dependências (npm ci)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+
+  quality:
+    name: Qualidade
+    needs: dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar ambiente
+        uses: ./.github/actions/preparar-ambiente
+
+      - name: Checagem de tipos (TypeScript strict)
+        run: npm run typecheck
+
+      # O formato "github" transforma cada apontamento em anotação no diff do PR.
+      - name: Lint e análise estática (oxlint)
+        run: npm run lint -- --format github
+
+      - name: Formatação (Prettier)
+        run: npm run format:check
+
+  test:
+    name: Testes
+    needs: dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar ambiente
+        uses: ./.github/actions/preparar-ambiente
+
+      # Falha se algum teste falhar ou se a cobertura ficar abaixo dos limites
+      # definidos em vitest.config.ts. No GitHub Actions, o Vitest também anota
+      # as falhas no código e publica um resumo dos testes na página da execução.
+      - name: Testes automatizados com cobertura mínima
+        run: npm run test:coverage
+
+      - name: Publicar resumo da cobertura
+        if: ${{ !cancelled() && hashFiles('coverage/coverage-summary.json') != '' }}
+        run: |
+          jq -r '.total |
+            "### Cobertura de testes\n",
+            "| Métrica | Cobertura | Itens cobertos |",
+            "|---|---:|---:|",
+            "| Linhas | \(.lines.pct)% | \(.lines.covered)/\(.lines.total) |",
+            "| Instruções | \(.statements.pct)% | \(.statements.covered)/\(.statements.total) |",
+            "| Funções | \(.functions.pct)% | \(.functions.covered)/\(.functions.total) |",
+            "| Branches | \(.branches.pct)% | \(.branches.covered)/\(.branches.total) |"
+          ' coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar relatório de cobertura
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relatorio-cobertura
+          path: coverage/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  build:
+    name: Build
+    needs: [quality, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar ambiente
+        uses: ./.github/actions/preparar-ambiente
+
+      # Checagem de tipos + `vite build`: gera os arquivos estáticos em dist/.
+      - name: Gerar o build de produção
+        run: npm run build
+
+      - name: Descrever o artefato
+        run: |
+          {
+            echo "### Artefato de build: \`dist/\`"
+            echo
+            echo "| Arquivo | Tamanho |"
+            echo "|---|---:|"
+            find dist -type f -printf '%P\t%s\n' | sort | while IFS=$'\t' read -r file size; do
+              echo "| \`$file\` | $(numfmt --to=iec --suffix=B "$size") |"
+            done
+            echo
+            echo "**Total:** $(du -sh dist | cut -f1) em $(find dist -type f | wc -l) arquivos."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar o artefato
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: taca-e-terroir-${{ github.sha }}
+          path: dist/
+          retention-days: 30
+          if-no-files-found: error
