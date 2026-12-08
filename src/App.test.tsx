@@ -87,4 +87,10 @@ describe('navegação', () => {
     expect(within(footer).getByText('Terça a quinta')).toBeInTheDocument();
     expect(within(footer).getByText('Sexta a sábado')).toBeInTheDocument();
   });
+
+  it('identifica no rodapé a versão e o commit publicados', () => {
+    renderApp('/');
+    const version = within(screen.getByRole('contentinfo')).getByText(/^Versão /);
+    expect(version).toHaveTextContent(`Versão ${__APP_VERSION__} · ${__APP_COMMIT__}`);
+  });
 });
