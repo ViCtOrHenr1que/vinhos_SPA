@@ -18,7 +18,9 @@
     "test:coverage": "vitest run --coverage",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:coverage",
     "build": "npm run typecheck && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "docker:build": "docker build -t taca-e-terroir .",
+    "docker:run": "docker run --rm -p 8080:8080 taca-e-terroir"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
