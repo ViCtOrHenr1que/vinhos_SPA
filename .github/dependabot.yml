@@ -41,3 +41,25 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+  # Atualiza os digests das imagens base do Dockerfile (Node e nginx): é assim que
+  # correções de segurança do Alpine e do nginx chegam à imagem publicada.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: 'build(deps)'
+    ignore:
+      # O Node do build acompanha o .nvmrc (22): troca de major é uma decisão do projeto.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+      # No nginx, minors ímpares são a linha "mainline"; o projeto segue a linha estável.
+      - dependency-name: nginxinc/nginx-unprivileged
+        update-types: ['version-update:semver-minor']
+    groups:
+      imagens:
+        patterns: ['*']
