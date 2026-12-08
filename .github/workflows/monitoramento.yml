@@ -1,0 +1,93 @@
+# Monitoramento da aplicação publicada.
+#
+#   GitHub Actions (agendado) ── Aplicação publicada ── Health check ──┬── Sucesso
+#                                                                      └── Falha ── Issue "indisponibilidade"
+#
+# Responsabilidade diferente do pipeline CI/CD:
+#  - CI/CD: verifica se uma NOVA versão pode ser validada e entregue (e confere o deploy no smoke test);
+#  - Monitoramento: verifica, continuamente, se a versão JÁ PUBLICADA continua disponível.
+#
+# Cada execução fica registrada no histórico do GitHub Actions: verde = disponível,
+# vermelho = indisponível, com o relatório das verificações no resumo da execução.
+
+name: Monitoramento
+
+on:
+  schedule:
+    # A cada 30 minutos, nos minutos 7 e 37 (fora do pico da hora cheia). Horário em UTC.
+    # O GitHub pode atrasar execuções agendadas em momentos de alta demanda.
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      url:
+        description: URL a verificar. Vazio = produção. Informe uma URL inexistente para simular uma falha.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# Nunca duas verificações ao mesmo tempo (evita issues duplicadas).
+concurrency:
+  group: monitoramento
+  cancel-in-progress: false
+
+jobs:
+  health-check:
+    name: Health check da produção
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Abrir, comentar e fechar a issue de indisponibilidade.
+      issues: write
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      # Prioridade: URL informada na execução manual > variável do repositório APP_URL
+      # (Settings → Secrets and variables → Actions → Variables) > endereço padrão do Pages.
+      - name: Definir a URL monitorada
+        id: target
+        env:
+          INPUT_URL: ${{ inputs.url }}
+          CONFIGURED_URL: ${{ vars.APP_URL }}
+        run: |
+          default_url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+          url="${INPUT_URL:-${CONFIGURED_URL:-$default_url}}"
+          echo "URL monitorada: $url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      # Até 3 tentativas, com 20 s de intervalo, antes de declarar indisponibilidade.
+      # Falha = execução vermelha no histórico do GitHub Actions.
+      - name: Verificar a aplicação publicada
+        id: check
+        env:
+          APP_URL: ${{ steps.target.outputs.url }}
+        run: node scripts/health-check.mjs "$APP_URL" --attempts=3 --delay=20 --timeout=15 --report=health-report.md
+
+      - name: Abrir, atualizar ou fechar a issue de indisponibilidade
+        if: ${{ !cancelled() && steps.check.outputs.status != '' }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          STATUS: ${{ steps.check.outputs.status }}
+          APP_URL: ${{ steps.target.outputs.url }}
+          SUMMARY: ${{ steps.check.outputs.summary }}
+        with:
+          script: |
+            const { existsSync, readFileSync } = require('node:fs');
+            const { syncIncidentIssue } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/ci/incident-issue.mjs`);
+            await syncIncidentIssue({ github, context, core }, {
+              status: process.env.STATUS,
+              url: process.env.APP_URL,
+              summary: process.env.SUMMARY,
+              report: existsSync('health-report.md') ? readFileSync('health-report.md', 'utf8') : '',
+              runUrl: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            });
