@@ -21,6 +21,8 @@
     "typescript/consistent-type-imports": "error",
     "import/no-cycle": "error",
     "import/no-duplicates": "error",
+    // Constantes globais injetadas pelo `define` do Vite seguem a convenção __NOME__.
+    "no-underscore-dangle": ["warn", { "allow": ["__APP_VERSION__", "__APP_COMMIT__"] }],
 
     // Regras desligadas de propósito:
     // - O código sempre ordena cópias ([...lista].sort), e os testes verificam que a lista

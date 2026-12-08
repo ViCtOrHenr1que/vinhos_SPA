@@ -76,6 +76,9 @@ export function Footer() {
         <p>
           © {CURRENT_YEAR} {BAR.name}. Projeto acadêmico: estabelecimento, rótulos e anunciantes são fictícios.
         </p>
+        <p>
+          Versão {__APP_VERSION__} · <span title="Commit que gerou esta versão">{__APP_COMMIT__}</span>
+        </p>
       </div>
     </footer>
   );
