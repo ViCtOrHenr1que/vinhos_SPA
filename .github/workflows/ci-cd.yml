@@ -1,14 +1,14 @@
 # Pipeline de integração e entrega contínua da Taça & Terroir.
 #
 #   Dependências ──┬── Qualidade ─────────────────┐
-#                  ├── Testes ────────────────────┤
-#                  └── Segurança · Dependências ──┼── Build ── Deploy ── Smoke test
-#   Segurança · Segredos ─────────────────────────┤  (artefato)  (Pages)   (produção)
-#   Segurança · SAST (CodeQL) ────────────────────┘
+#                  ├── Testes ────────────────────┤     ┌── Build ── Deploy ── Smoke test
+#                  └── Segurança · Dependências ──┼─────┤  (artefato) (Pages)   (produção)
+#   Segurança · Segredos ─────────────────────────┤     │
+#   Segurança · SAST (CodeQL) ────────────────────┘     └── Docker: imagem → container → Grype → GHCR
 #
-# Qualquer falha interrompe o pipeline: o build só é gerado se todas as
-# verificações anteriores passarem, e só é publicado a partir da main.
-# Em pull requests o pipeline para no build: valida, mas não publica.
+# Qualquer falha interrompe o pipeline: o build e a imagem só são gerados se todas
+# as verificações anteriores passarem, e só são publicados a partir da main.
+# Em pull requests o pipeline valida tudo, inclusive a imagem, mas não publica nada.
 
 name: CI/CD
 
@@ -277,6 +277,157 @@ jobs:
         with:
           path: dist/
           retention-days: 30
+
+  docker:
+    name: Docker (imagem)
+    needs: [quality, test, dependency-audit, secret-scan, sast]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # Publicar a imagem no GitHub Container Registry (ghcr.io) usando o GITHUB_TOKEN:
+      # nenhuma senha ou token pessoal é necessário.
+      packages: write
+    env:
+      # Nome local da imagem testada neste job, antes de qualquer publicação.
+      LOCAL_IMAGE: taca-e-terroir:ci
+      CONTAINER: taca-e-terroir
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Configurar o Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # "latest" e "sha-<commit>" na main, "<versão>" em tags de release (ex.: 1.0.0)
+      # e "pr-<número>" em pull requests, além dos rótulos OCI (origem, commit, data).
+      - name: Definir tags e rótulos da imagem
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha
+            type=semver,pattern={{version}}
+            type=ref,event=pr
+
+      # Build multi-stage do Dockerfile (o mesmo usado localmente). A imagem é carregada
+      # no Docker do runner para ser executada e testada antes de qualquer publicação.
+      - name: Construir a imagem
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          # A imagem carregada no Docker é a que será publicada (docker push), sem novo build.
+          provenance: false
+          build-args: APP_COMMIT=${{ github.sha }}
+          tags: |
+            ${{ env.LOCAL_IMAGE }}
+            ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Executar o container
+        run: |
+          docker run --detach --name "$CONTAINER" --publish 8080:8080 "$LOCAL_IMAGE"
+          # Aguarda o HEALTHCHECK definido no Dockerfile marcar o container como saudável.
+          for _ in $(seq 1 30); do
+            status="$(docker inspect --format '{{.State.Health.Status}}' "$CONTAINER")"
+            echo "Estado do container: $status"
+            if [ "$status" = healthy ]; then exit 0; fi
+            sleep 2
+          done
+          echo "::error title=Container não ficou saudável::O HEALTHCHECK não passou em 60 segundos."
+          exit 1
+
+      # O mesmo health check da produção, agora contra o container: página, conteúdo,
+      # script, estilos e o version.json com o commit deste pipeline.
+      - name: Testar a aplicação no container
+        run: node scripts/health-check.mjs http://localhost:8080/ --expect-commit="$GITHUB_SHA" --attempts=3 --delay=2
+
+      # Cabeçalhos de segurança, política de cache e 404 para arquivos inexistentes.
+      - name: Conferir a configuração do nginx
+        run: |
+          fail() { echo "::error title=Configuração do nginx::$1"; exit 1; }
+          base=http://localhost:8080
+          page="$RUNNER_TEMP/index.html"
+          headers="$RUNNER_TEMP/index-headers.txt"
+          asset_headers="$RUNNER_TEMP/asset-headers.txt"
+
+          curl --silent --show-error --dump-header "$headers" --output "$page" "$base/"
+          tr -d '\r' < "$headers"
+          for header in content-security-policy x-content-type-options x-frame-options referrer-policy permissions-policy; do
+            grep --quiet --ignore-case "^$header:" "$headers" || fail "cabeçalho de segurança ausente: $header"
+          done
+          grep --quiet --ignore-case '^cache-control: no-cache' "$headers" || fail "o index.html deveria ser revalidado"
+          if grep --quiet --ignore-case '^server: nginx/' "$headers"; then fail "a versão do nginx está exposta"; fi
+
+          asset="$(grep --only-matching --max-count=1 'assets/[^"]*\.js' "$page")" || fail "script não encontrado no index.html"
+          asset="${asset%%$'\n'*}"
+          curl --silent --show-error --head --output "$asset_headers" "$base/$asset"
+          grep --quiet --ignore-case '^cache-control: .*immutable' "$asset_headers" \
+            || fail "os arquivos de /assets/ deveriam ficar em cache: $asset"
+
+          status="$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/assets/nao-existe.js")"
+          [ "$status" = 404 ] || fail "um asset inexistente respondeu $status em vez de 404"
+          echo "Configuração do nginx conferida: cabeçalhos de segurança, cache e 404."
+
+      - name: Logs do container
+        if: failure()
+        run: docker logs "$CONTAINER"
+
+      # Vulnerabilidades conhecidas nos pacotes da imagem final (Alpine e nginx). Bloqueia
+      # as de severidade alta ou crítica que já têm correção: nesse caso basta atualizar a
+      # imagem base, o que o Dependabot propõe toda semana. As demais aparecem no relatório.
+      - name: Vulnerabilidades na imagem (Grype)
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: ${{ env.LOCAL_IMAGE }}
+          fail-build: true
+          severity-cutoff: high
+          only-fixed: true
+          output-format: table
+
+      - name: Entrar no GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Publica exatamente a imagem que foi executada, testada e analisada acima.
+      - name: Publicar a imagem
+        if: github.event_name == 'push'
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker push --all-tags "$image"
+          {
+            echo "### Imagem publicada no GitHub Container Registry"
+            echo
+            echo "| Tag |"
+            echo "|---|"
+            while read -r tag; do
+              if [ -n "$tag" ]; then echo "| \`$tag\` |"; fi
+            done <<< "$TAGS"
+            echo
+            echo "Digest: \`$(docker inspect --format '{{join .RepoDigests ", "}}' "$LOCAL_IMAGE")\`"
+            echo
+            echo '```sh'
+            echo "docker run --rm -p 8080:8080 $image:sha-${GITHUB_SHA::7}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     name: Deploy (GitHub Pages)
