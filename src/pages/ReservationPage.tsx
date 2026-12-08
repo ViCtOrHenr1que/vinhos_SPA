@@ -125,8 +125,8 @@ export function ReservationPage() {
                   <p className="confirmation__note">Para grupos grandes, entraremos em contato para confirmar.</p>
                 )}
                 <p className="confirmation__note">
-                  Demonstração: sem servidor, a reserva fica salva apenas neste navegador. Em produção, a
-                  confirmação seria enviada para <strong>{confirmed.email}</strong>.
+                  Demonstração: sem servidor, a reserva fica salva apenas neste navegador. Em produção, a confirmação
+                  seria enviada para <strong>{confirmed.email}</strong>.
                 </p>
                 <button type="button" className="btn btn--primary" onClick={() => setConfirmed(null)}>
                   Fazer outra reserva
@@ -269,7 +269,12 @@ export function ReservationPage() {
 
                   <div className="field">
                     <label htmlFor="occasion">Ocasião (opcional)</label>
-                    <select id="occasion" name="occasion" value={form.occasion} onChange={(e) => set('occasion', e.target.value)}>
+                    <select
+                      id="occasion"
+                      name="occasion"
+                      value={form.occasion}
+                      onChange={(e) => set('occasion', e.target.value)}
+                    >
                       <option value="">Nenhuma em especial</option>
                       {OCCASIONS.map((o) => (
                         <option key={o} value={o}>

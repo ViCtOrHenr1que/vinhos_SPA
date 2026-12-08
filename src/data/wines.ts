@@ -59,8 +59,7 @@ export const WINES: Wine[] = [
     priceGlass: 36,
     priceBottle: 175,
     rating: 4.4,
-    description:
-      'Sangiovese clássico, de acidez vibrante e taninos finos. Feito para massas com molho de tomate.',
+    description: 'Sangiovese clássico, de acidez vibrante e taninos finos. Feito para massas com molho de tomate.',
     tastingNotes: ['Cereja', 'Ervas secas', 'Couro', 'Tomate seco'],
     pairings: ['massas', 'embutidos', 'queijos'],
   },
@@ -78,8 +77,7 @@ export const WINES: Wine[] = [
     priceGlass: 29,
     priceBottle: 139,
     rating: 4.2,
-    description:
-      'Tinto delicado e fresco, servido levemente resfriado. Vai bem com aves e cogumelos.',
+    description: 'Tinto delicado e fresco, servido levemente resfriado. Vai bem com aves e cogumelos.',
     tastingNotes: ['Framboesa', 'Morango', 'Cogumelos', 'Terra úmida'],
     pairings: ['aves', 'peixes', 'vegetariano'],
   },
@@ -117,8 +115,7 @@ export const WINES: Wine[] = [
     priceGlass: 27,
     priceBottle: 129,
     rating: 4.1,
-    description:
-      'A uva símbolo do Chile, com fruta vermelha madura e um toque herbáceo de pimentão assado.',
+    description: 'A uva símbolo do Chile, com fruta vermelha madura e um toque herbáceo de pimentão assado.',
     tastingNotes: ['Pimentão assado', 'Cereja preta', 'Páprica', 'Chocolate'],
     pairings: ['carnes-vermelhas', 'vegetariano', 'picantes'],
   },
@@ -156,8 +153,7 @@ export const WINES: Wine[] = [
     priceGlass: 28,
     priceBottle: 132,
     rating: 4.4,
-    description:
-      'Branco cítrico e mineral, de acidez cortante. Combina com frutos do mar e com o calor.',
+    description: 'Branco cítrico e mineral, de acidez cortante. Combina com frutos do mar e com o calor.',
     tastingNotes: ['Limão-siciliano', 'Pêssego branco', 'Flor de laranjeira', 'Salinidade'],
     pairings: ['peixes', 'vegetariano', 'aves'],
     featured: true,
@@ -176,8 +172,7 @@ export const WINES: Wine[] = [
     priceGlass: 31,
     priceBottle: 149,
     rating: 4.3,
-    description:
-      'Aromático e exuberante, com maracujá e folha de tomate. Uma combinação clássica com queijo de cabra.',
+    description: 'Aromático e exuberante, com maracujá e folha de tomate. Uma combinação clássica com queijo de cabra.',
     tastingNotes: ['Maracujá', 'Folha de tomate', 'Lima', 'Grama cortada'],
     pairings: ['peixes', 'vegetariano', 'queijos'],
   },
@@ -195,8 +190,7 @@ export const WINES: Wine[] = [
     priceGlass: null,
     priceBottle: 228,
     rating: 4.6,
-    description:
-      'Chardonnay sem madeira, tenso e mineral, que reflete o solo calcário de Chablis.',
+    description: 'Chardonnay sem madeira, tenso e mineral, que reflete o solo calcário de Chablis.',
     tastingNotes: ['Maçã verde', 'Pedra molhada', 'Avelã', 'Ostra'],
     pairings: ['peixes', 'queijos', 'aves'],
   },
@@ -214,8 +208,7 @@ export const WINES: Wine[] = [
     priceGlass: 26,
     priceBottle: 119,
     rating: 4,
-    description:
-      'Chardonnay brasileiro com leve passagem por madeira: cremoso, com notas de frutas tropicais.',
+    description: 'Chardonnay brasileiro com leve passagem por madeira: cremoso, com notas de frutas tropicais.',
     tastingNotes: ['Abacaxi', 'Manteiga', 'Baunilha', 'Pera'],
     pairings: ['aves', 'massas'],
   },
@@ -233,8 +226,7 @@ export const WINES: Wine[] = [
     priceGlass: 30,
     priceBottle: 145,
     rating: 4.3,
-    description:
-      'Rosé provençal de cor salmão pálida, seco e refrescante. Bom para a varanda no fim de tarde.',
+    description: 'Rosé provençal de cor salmão pálida, seco e refrescante. Bom para a varanda no fim de tarde.',
     tastingNotes: ['Morango', 'Casca de laranja', 'Melão', 'Ervas da Provença'],
     pairings: ['peixes', 'vegetariano', 'picantes'],
   },
@@ -272,8 +264,7 @@ export const WINES: Wine[] = [
     priceGlass: 25,
     priceBottle: 115,
     rating: 4.1,
-    description:
-      'Leve, floral e com perlage delicada. Ótimo para abrir a noite ou acompanhar petiscos fritos.',
+    description: 'Leve, floral e com perlage delicada. Ótimo para abrir a noite ou acompanhar petiscos fritos.',
     tastingNotes: ['Pera', 'Flor de acácia', 'Maçã', 'Mel suave'],
     pairings: ['embutidos', 'picantes', 'peixes'],
   },
@@ -291,8 +282,7 @@ export const WINES: Wine[] = [
     priceGlass: null,
     priceBottle: 420,
     rating: 4.8,
-    description:
-      'Champagne de pequena maison familiar, com bolhas finas e persistentes e notas de pão tostado.',
+    description: 'Champagne de pequena maison familiar, com bolhas finas e persistentes e notas de pão tostado.',
     tastingNotes: ['Pão tostado', 'Limão-siciliano', 'Avelã', 'Giz'],
     pairings: ['peixes', 'queijos'],
   },

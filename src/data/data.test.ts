@@ -78,11 +78,15 @@ describe('agenda de eventos', () => {
       expect(start).not.toBeNull();
 
       const dates =
-        event.schedule.type === 'date' ? [parseISODate(event.schedule.date)] : (event.schedule.exceptions ?? []).map(parseISODate);
+        event.schedule.type === 'date'
+          ? [parseISODate(event.schedule.date)]
+          : (event.schedule.exceptions ?? []).map(parseISODate);
       for (const date of dates) expect(date).not.toBeNull();
 
       const weekday =
-        event.schedule.type === 'weekly' ? event.schedule.weekday : (parseISODate(event.schedule.date) as Date).getDay();
+        event.schedule.type === 'weekly'
+          ? event.schedule.weekday
+          : (parseISODate(event.schedule.date) as Date).getDay();
       const shift = getShift(weekday);
       expect(shift).not.toBeNull();
       expect(start).toBeGreaterThanOrEqual(shift?.open ?? Infinity);

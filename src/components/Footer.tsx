@@ -54,10 +54,18 @@ export function Footer() {
         <div>
           <h2 className="site-footer__title">Navegue</h2>
           <ul className="site-footer__links">
-            <li><Link to="/carta">Carta de vinhos</Link></li>
-            <li><Link to="/harmonizacao">Harmonização e petiscos</Link></li>
-            <li><Link to="/eventos">Agenda de eventos</Link></li>
-            <li><Link to="/reservas">Reservar mesa</Link></li>
+            <li>
+              <Link to="/carta">Carta de vinhos</Link>
+            </li>
+            <li>
+              <Link to="/harmonizacao">Harmonização e petiscos</Link>
+            </li>
+            <li>
+              <Link to="/eventos">Agenda de eventos</Link>
+            </li>
+            <li>
+              <Link to="/reservas">Reservar mesa</Link>
+            </li>
           </ul>
         </div>
       </div>

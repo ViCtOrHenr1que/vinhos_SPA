@@ -145,7 +145,11 @@ describe('generateReservationCode', () => {
 
 describe('createReservation', () => {
   it('limpa os campos de texto e registra código e data de criação', () => {
-    const input = makeReservationInput({ name: '  Ana Souza ', email: ' ana@exemplo.com ', notes: ' Mesa perto da janela ' });
+    const input = makeReservationInput({
+      name: '  Ana Souza ',
+      email: ' ana@exemplo.com ',
+      notes: ' Mesa perto da janela ',
+    });
     const reservation = createReservation(input, now, () => 0);
     expect(reservation).toMatchObject({
       name: 'Ana Souza',

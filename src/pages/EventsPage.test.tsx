@@ -42,7 +42,9 @@ describe('agenda de eventos', () => {
     freezeTime(TUESDAY_MORNING);
     const { user } = renderApp('/eventos');
 
-    const ceia = screen.getByRole('heading', { name: 'Ceia de fim de ano harmonizada' }).closest('article') as HTMLElement;
+    const ceia = screen
+      .getByRole('heading', { name: 'Ceia de fim de ano harmonizada' })
+      .closest('article') as HTMLElement;
     await user.click(within(ceia).getByRole('link', { name: 'Reservar mesa' }));
 
     expect(screen.getByRole('heading', { level: 1, name: 'Reserve sua mesa' })).toBeInTheDocument();

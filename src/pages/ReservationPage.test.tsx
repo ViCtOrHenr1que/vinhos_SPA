@@ -60,7 +60,13 @@ describe('reservas', () => {
     expect(confirmation).toHaveTextContent('Para grupos grandes, entraremos em contato para confirmar.');
 
     const [saved] = storedReservations();
-    expect(saved).toMatchObject({ name: 'Ana Souza', date: '2026-12-10', time: '20:00', people: 10, seating: 'varanda' });
+    expect(saved).toMatchObject({
+      name: 'Ana Souza',
+      date: '2026-12-10',
+      time: '20:00',
+      people: 10,
+      seating: 'varanda',
+    });
     expect(within(confirmation).getByText(saved?.code ?? '')).toHaveTextContent(/^TT-[A-Z0-9]{6}$/);
     expect(within(myReservations()).getByText(new RegExp(saved?.code ?? ''))).toBeInTheDocument();
 

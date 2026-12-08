@@ -58,9 +58,7 @@ describe('getOpenStatus', () => {
 
   it('aceita uma grade de horários personalizada', () => {
     const onlyThursday: WeeklyHours = [null, null, null, null, { open: 19 * 60, close: 22 * 60 }, null, null];
-    expect(getOpenStatus(localDate(2026, 12, 11, 20, 0), onlyThursday).label).toBe(
-      'Fechado · abre na quinta às 19h',
-    );
+    expect(getOpenStatus(localDate(2026, 12, 11, 20, 0), onlyThursday).label).toBe('Fechado · abre na quinta às 19h');
   });
 
   it('retorna apenas "Fechado" quando não há nenhum turno', () => {

@@ -216,7 +216,14 @@ describe('filtros na URL', () => {
   });
 
   it('faz o caminho de ida e volta sem perder informação', () => {
-    const original = filters({ query: 'vale', type: 'espumante', country: 'Brasil', maxPrice: 300, byGlass: true, sort: 'preco-desc' });
+    const original = filters({
+      query: 'vale',
+      type: 'espumante',
+      country: 'Brasil',
+      maxPrice: 300,
+      byGlass: true,
+      sort: 'preco-desc',
+    });
     expect(parseFilters(filtersToParams(original))).toEqual(original);
   });
 });

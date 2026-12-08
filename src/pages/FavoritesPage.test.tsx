@@ -59,6 +59,8 @@ describe('favoritos', () => {
 
   it('acusa o uso do hook fora do provedor', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(() => renderHook(() => useFavorites())).toThrow('useFavorites deve ser usado dentro de <FavoritesProvider>.');
+    expect(() => renderHook(() => useFavorites())).toThrow(
+      'useFavorites deve ser usado dentro de <FavoritesProvider>.',
+    );
   });
 });

@@ -36,9 +36,7 @@ export const DEFAULT_FILTERS: WineFilters = {
 export function matchesQuery(wine: Wine, query: string): boolean {
   const terms = normalizeText(query).split(/\s+/).filter(Boolean);
   if (terms.length === 0) return true;
-  const haystack = normalizeText(
-    [wine.name, wine.producer, wine.region, wine.country, ...wine.grapes].join(' '),
-  );
+  const haystack = normalizeText([wine.name, wine.producer, wine.region, wine.country, ...wine.grapes].join(' '));
   return terms.every((term) => haystack.includes(term));
 }
 
@@ -68,10 +66,7 @@ export function sortWines(wines: readonly Wine[], sort: SortOption): Wine[] {
       return sorted.sort(byName);
     case 'destaque':
       return sorted.sort(
-        (a, b) =>
-          Number(Boolean(b.featured)) - Number(Boolean(a.featured)) ||
-          b.rating - a.rating ||
-          byName(a, b),
+        (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || b.rating - a.rating || byName(a, b),
       );
   }
 }
@@ -94,8 +89,7 @@ export function getCountries(wines: readonly Wine[]): string[] {
   return [...new Set(wines.map((wine) => wine.country))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
 
-const isSortOption = (value: string | null): value is SortOption =>
-  value !== null && value in SORT_LABELS;
+const isSortOption = (value: string | null): value is SortOption => value !== null && value in SORT_LABELS;
 
 const isWineType = (value: string | null): value is WineType =>
   value !== null && (WINE_TYPES as string[]).includes(value);
