@@ -6,15 +6,20 @@
 #   Segurança · Segredos ─────────────────────────┤     │
 #   Segurança · SAST (CodeQL) ────────────────────┘     └── Docker: imagem → container → Grype → GHCR
 #
+#   Tags de versão (v*.*.*): Build + Docker ── Release (pacote, SBOM, checksums e atestação)
+#
 # Qualquer falha interrompe o pipeline: o build e a imagem só são gerados se todas
-# as verificações anteriores passarem, e só são publicados a partir da main.
-# Em pull requests o pipeline valida tudo, inclusive a imagem, mas não publica nada.
+# as verificações anteriores passarem.
+#   - Pull request: valida tudo, inclusive a imagem, mas não publica nada.
+#   - Push na main: publica o site no GitHub Pages e a imagem no GHCR (latest).
+#   - Tag de versão: publica a imagem com a versão (ex.: 1.0.0) e cria a GitHub Release.
 
 name: CI/CD
 
 on:
   push:
     branches: [main]
+    tags: ['v*.*.*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -428,6 +433,89 @@ jobs:
             echo "docker run --rm -p 8080:8080 $image:sha-${GITHUB_SHA::7}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Release (GitHub)
+    needs: [build, docker]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Criar a release e anexar os arquivos.
+      contents: write
+      # Atestação de proveniência do pacote, assinada via OIDC (Sigstore).
+      id-token: write
+      attestations: write
+    env:
+      PACKAGE: taca-e-terroir-${{ github.ref_name }}.zip
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      # A tag precisa corresponder à versão do package.json (tag v1.2.3 ↔ "version": "1.2.3"),
+      # que é a versão exibida no rodapé e gravada no version.json.
+      - name: Conferir a versão
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error title=Versão divergente::A tag $GITHUB_REF_NAME não corresponde à versão $version do package.json."
+            exit 1
+          fi
+
+      # O mesmo artefato gerado e validado no job "Build" desta execução: não há novo build.
+      - name: Baixar o artefato do build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: taca-e-terroir-${{ github.sha }}
+          path: dist/
+
+      # SBOM (CycloneDX): lista de todas as dependências, com as de desenvolvimento
+      # marcadas como "optional". Os checksums permitem conferir a integridade dos arquivos.
+      - name: Empacotar o artefato, o SBOM e os checksums
+        run: |
+          (cd dist && zip -r -q "../$PACKAGE" .)
+          npm sbom --sbom-format cyclonedx --package-lock-only > sbom.cdx.json
+          sha256sum "$PACKAGE" sbom.cdx.json > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      # Prova verificável de que o pacote foi gerado por este workflow, a partir deste commit:
+      #   gh attestation verify taca-e-terroir-vX.Y.Z.zip --repo <dono>/<repositório>
+      - name: Atestar a proveniência do pacote
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ env.PACKAGE }}
+
+      # As notas da release são o trecho do CHANGELOG.md referente à versão da tag.
+      - name: Criar a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          awk -v version="${GITHUB_REF_NAME#v}" '
+            index($0, "## [" version "]") == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found && /^\[[^]]+\]: / { next }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+
+          notes=(--notes-file release-notes.md)
+          if ! grep --quiet '[^[:space:]]' release-notes.md; then
+            echo "::warning::Versão sem seção no CHANGELOG.md: notas geradas a partir dos pull requests."
+            notes=(--generate-notes)
+          fi
+
+          gh release create "$GITHUB_REF_NAME" "$PACKAGE" sbom.cdx.json SHA256SUMS.txt \
+            --title "Taça & Terroir $GITHUB_REF_NAME" --verify-tag "${notes[@]}"
+
+          echo "### Release publicada: [$GITHUB_REF_NAME]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME)" \
+            >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     name: Deploy (GitHub Pages)

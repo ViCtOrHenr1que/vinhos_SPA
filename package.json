@@ -1,7 +1,7 @@
 {
   "name": "taca-e-terroir",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "SPA do bar de vinhos Taça & Terroir: carta de vinhos, harmonização, agenda de eventos e reservas.",
   "type": "module",
   "engines": {
