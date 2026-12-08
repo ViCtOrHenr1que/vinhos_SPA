@@ -1,0 +1,12 @@
+# Fins de linha LF no repositório e na cópia de trabalho, em qualquer sistema operacional.
+# Evita diffs falsos entre Windows e Linux (CI, Docker) e mantém o Prettier consistente.
+* text=auto eol=lf
+
+# Arquivos binários: nunca converter.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
