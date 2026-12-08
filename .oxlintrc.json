@@ -32,5 +32,12 @@
     //   navegadores; <output> é feito para resultados de cálculo, não para mensagens de status.
     "jsx-a11y/prefer-tag-over-role": "off"
   },
+  "overrides": [
+    {
+      // Scripts do pipeline são programas de linha de comando: o console é a saída deles.
+      "files": ["scripts/**"],
+      "rules": { "no-console": "off" }
+    }
+  ],
   "ignorePatterns": ["dist/**", "coverage/**"]
 }

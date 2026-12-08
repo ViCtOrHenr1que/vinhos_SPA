@@ -9,13 +9,30 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
-      // happy-dom: DOM simulado bem mais rápido que o jsdom para os testes de interface.
-      environment: 'happy-dom',
-      setupFiles: ['./src/test/setup.ts'],
-      include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
       restoreMocks: true,
       // Folga para os testes de interface em runners de CI mais lentos.
       testTimeout: 15_000,
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: 'app',
+            // happy-dom: DOM simulado bem mais rápido que o jsdom para os testes de interface.
+            environment: 'happy-dom',
+            setupFiles: ['./src/test/setup.ts'],
+            include: ['src/**/*.test.{ts,tsx}'],
+          },
+        },
+        {
+          extends: true,
+          test: {
+            name: 'scripts',
+            // Scripts do pipeline (scripts/ci) rodam em Node puro, sem DOM.
+            environment: 'node',
+            include: ['scripts/**/*.test.mjs'],
+          },
+        },
+      ],
       coverage: {
         provider: 'v8',
         include: ['src/**/*.{ts,tsx}'],
