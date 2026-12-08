@@ -1,0 +1,20 @@
+name: Preparar ambiente
+description: >-
+  Configura o Node.js na versão do .nvmrc e restaura o node_modules instalado pelo job
+  "Dependências". Falha se o cache não existir, garantindo que todos os jobs usem
+  exatamente as mesmas dependências.
+
+runs:
+  using: composite
+  steps:
+    - name: Configurar Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+
+    - name: Restaurar node_modules
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package.json', 'package-lock.json') }}
+        fail-on-cache-miss: true
