@@ -4,6 +4,9 @@ node_modules/
 # Build
 dist/
 
+# Relatórios de testes e cobertura
+coverage/
+
 # Logs
 npm-debug.log*
 *.log
