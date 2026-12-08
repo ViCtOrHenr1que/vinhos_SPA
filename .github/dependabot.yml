@@ -1,0 +1,43 @@
+# Dependabot: abre pull requests semanais atualizando dependências npm e GitHub Actions.
+# Cada PR passa pelo pipeline completo (testes, segurança, build) antes do merge.
+# Os alertas e as correções de segurança são habilitados nas configurações do repositório
+# (Settings → Advanced Security → Dependabot alerts / security updates).
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'chore(deps)'
+      prefix-development: 'chore(deps-dev)'
+    # Atualizações menores e de correção chegam agrupadas, em um PR por tipo de dependência.
+    # Versões major chegam em PRs separados, pois podem exigir mudanças no código.
+    groups:
+      producao:
+        dependency-type: production
+        update-types: [minor, patch]
+      desenvolvimento:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  # Mantém atualizados os SHAs das actions fixadas nos workflows e na action composta.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: 'ci(deps)'
+    groups:
+      actions:
+        patterns: ['*']
