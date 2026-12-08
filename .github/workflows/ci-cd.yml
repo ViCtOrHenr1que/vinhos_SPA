@@ -1,7 +1,10 @@
 # Pipeline de integração e entrega contínua da Taça & Terroir.
 #
-#   Dependências ──┬── Qualidade ──┬── Build (artefato)
-#                  └── Testes ─────┘
+#   Dependências ──┬── Qualidade ─────────────────┐
+#                  ├── Testes ────────────────────┤
+#                  └── Segurança · Dependências ──┼── Build (artefato)
+#   Segurança · Segredos ─────────────────────────┤
+#   Segurança · SAST (CodeQL) ────────────────────┘
 #
 # Qualquer falha interrompe o pipeline: o build só é gerado se todas as
 # verificações anteriores passarem.
@@ -122,9 +125,106 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  dependency-audit:
+    name: Segurança · Dependências
+    needs: dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar ambiente
+        uses: ./.github/actions/preparar-ambiente
+
+      # Dependências de produção vão para o navegador do usuário: bloqueia a partir de "high".
+      - name: Vulnerabilidades nas dependências de produção (npm audit)
+        run: npm audit --omit=dev --audit-level=high
+
+      # Ferramentas de build e teste rodam no pipeline: bloqueia vulnerabilidades críticas.
+      - name: Vulnerabilidades em todas as dependências (npm audit)
+        run: npm audit --audit-level=critical
+
+      # Cadeia de suprimentos: confere as assinaturas do registro npm e as atestações
+      # de proveniência de cada pacote instalado (pacote adulterado = falha).
+      - name: Assinaturas e proveniência dos pacotes (npm audit signatures)
+        run: npm audit signatures
+
+      # Em PRs, analisa apenas as dependências adicionadas ou atualizadas pela mudança.
+      - name: Revisão das dependências alteradas no PR
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  secret-scan:
+    name: Segurança · Segredos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Histórico completo: um segredo removido em um commit posterior continua
+      # exposto no histórico e também precisa ser detectado.
+      - name: Obter o código com todo o histórico
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Procurar credenciais no código e no histórico (Gitleaks)
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Sem comentários no PR: o job só precisa de permissão de leitura.
+          GITLEAKS_ENABLE_COMMENTS: false
+
+  sast:
+    name: Segurança · SAST (CodeQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # Necessário para enviar os resultados à aba Security → Code scanning.
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # javascript-typescript: código da aplicação e scripts.
+        # actions: os próprios workflows (injeção de comandos, permissões excessivas etc.).
+        language: [javascript-typescript, actions]
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Inicializar o CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+
+      - name: Analisar o código
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}
+          output: sarif-results
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      # O CodeQL publica os alertas, mas não falha sozinho. Este passo transforma
+      # alertas de severidade alta ou crítica em falha, bloqueando build e deploy.
+      - name: Bloquear alertas de severidade alta ou crítica
+        run: node scripts/ci/sarif-gate.mjs sarif-results --min-severity=7
+
   build:
     name: Build
-    needs: [quality, test]
+    needs: [quality, test, dependency-audit, secret-scan, sast]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
