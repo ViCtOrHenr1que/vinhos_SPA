@@ -18,10 +18,7 @@ export function WineBottle({ type, className }: WineBottleProps) {
   const c = PALETTE[type];
   return (
     <svg className={className} viewBox="0 0 60 200" aria-hidden="true" focusable="false">
-      <path
-        d="M24 4h12v52c0 10 16 18 16 36v96a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V92c0-18 16-26 16-36Z"
-        fill={c.glass}
-      />
+      <path d="M24 4h12v52c0 10 16 18 16 36v96a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V92c0-18 16-26 16-36Z" fill={c.glass} />
       <rect x="22.5" y="2" width="15" height={type === 'espumante' ? 40 : 22} rx="2.5" fill={c.capsule} />
       <rect x="12.5" y="112" width="35" height="52" rx="3" fill={c.label} />
       <rect x="18" y="122" width="24" height="3" rx="1.5" fill={c.accent} />

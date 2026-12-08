@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Plugins: regras do TypeScript, React (inclusive regras de hooks), acessibilidade (jsx-a11y),
+  // imports (ciclos e duplicados), Vitest e as boas práticas gerais do unicorn e do oxc.
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "import", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "react/react-in-jsx-scope": "off",
+    "eqeqeq": "error",
+    "no-console": "warn",
+    "no-var": "error",
+    "prefer-const": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error",
+    "import/no-cycle": "error",
+    "import/no-duplicates": "error",
+
+    // Regras desligadas de propósito:
+    // - O código sempre ordena cópias ([...lista].sort), e os testes verificam que a lista
+    //   original não muda; toSorted() exigiria elevar o alvo do TypeScript só por estilo.
+    "unicorn/no-array-sort": "off",
+    // - Imports sem atribuição são intencionais: CSS, fontes e matchers do jest-dom.
+    "import/no-unassigned-import": "off",
+    // - <form role="search"> é o padrão recomendado pela WAI-ARIA e funciona em todos os
+    //   navegadores; <output> é feito para resultados de cálculo, não para mensagens de status.
+    "jsx-a11y/prefer-tag-over-role": "off"
+  },
+  "ignorePatterns": ["dist/**", "coverage/**"]
+}

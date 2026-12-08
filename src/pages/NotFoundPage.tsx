@@ -2,7 +2,11 @@ import { Link } from 'react-router';
 import { EmptyState } from '../components/EmptyState';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
-export function NotFoundPage({ message = 'A página que você procura não existe ou mudou de endereço.' }: { message?: string }) {
+export function NotFoundPage({
+  message = 'A página que você procura não existe ou mudou de endereço.',
+}: {
+  message?: string;
+}) {
   useDocumentTitle('Página não encontrada');
   return (
     <section className="section">

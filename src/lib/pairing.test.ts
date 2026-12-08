@@ -79,7 +79,10 @@ describe('recommendWines', () => {
 
 describe('getDishesByCategory', () => {
   it('lista os petiscos da categoria', () => {
-    expect(getDishesByCategory(DISHES, 'peixes').map((dish) => dish.id)).toEqual(['polvo-grelhado', 'bolinho-bacalhau']);
+    expect(getDishesByCategory(DISHES, 'peixes').map((dish) => dish.id)).toEqual([
+      'polvo-grelhado',
+      'bolinho-bacalhau',
+    ]);
   });
 
   it('retorna lista vazia quando não há petiscos', () => {

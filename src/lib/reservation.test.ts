@@ -145,7 +145,11 @@ describe('generateReservationCode', () => {
 
 describe('createReservation', () => {
   it('limpa os campos de texto e registra código e data de criação', () => {
-    const input = makeReservationInput({ name: '  Ana Souza ', email: ' ana@exemplo.com ', notes: ' Mesa perto da janela ' });
+    const input = makeReservationInput({
+      name: '  Ana Souza ',
+      email: ' ana@exemplo.com ',
+      notes: ' Mesa perto da janela ',
+    });
     const reservation = createReservation(input, now, () => 0);
     expect(reservation).toMatchObject({
       name: 'Ana Souza',
@@ -157,20 +161,20 @@ describe('createReservation', () => {
   });
 });
 
-describe('getUpcomingReservations', () => {
-  const make = (code: string, date: string, time: string): Reservation => ({
-    ...makeReservationInput({ date, time }),
-    code,
-    createdAt: now.toISOString(),
-  });
+const makeReservation = (code: string, date: string, time: string): Reservation => ({
+  ...makeReservationInput({ date, time }),
+  code,
+  createdAt: now.toISOString(),
+});
 
+describe('getUpcomingReservations', () => {
   it('mantém as reservas de hoje em diante, em ordem cronológica', () => {
     const reservations = [
-      make('C', '2026-12-12', '18:00'),
-      make('PASSADA', '2026-12-01', '20:00'),
-      make('B', '2026-12-10', '21:00'),
-      make('A', '2026-12-10', '19:00'),
-      make('HOJE', '2026-12-08', '22:00'),
+      makeReservation('C', '2026-12-12', '18:00'),
+      makeReservation('PASSADA', '2026-12-01', '20:00'),
+      makeReservation('B', '2026-12-10', '21:00'),
+      makeReservation('A', '2026-12-10', '19:00'),
+      makeReservation('HOJE', '2026-12-08', '22:00'),
     ];
     expect(getUpcomingReservations(reservations, now).map((r) => r.code)).toEqual(['HOJE', 'A', 'B', 'C']);
   });

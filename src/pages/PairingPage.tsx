@@ -84,7 +84,11 @@ export function PairingPage() {
                 </select>
               </label>
               <label className="checkbox">
-                <input type="checkbox" checked={byGlass} onChange={(e) => setParam('taca', e.target.checked ? '1' : null)} />
+                <input
+                  type="checkbox"
+                  checked={byGlass}
+                  onChange={(e) => setParam('taca', e.target.checked ? '1' : null)}
+                />
                 <span>Quero pedir em taça</span>
               </label>
             </div>

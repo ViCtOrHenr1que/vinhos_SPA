@@ -18,7 +18,14 @@ export function WineGlassArt({ className }: { className?: string }) {
         <ellipse cx="100" cy="86" rx="56" ry="6" fill="#b4425a" />
       </g>
       <path d={bowl} fill="#fff" fillOpacity=".05" stroke="#f3e6d3" strokeOpacity=".75" strokeWidth="2.5" />
-      <path d="M62 38c-2 40 4 74 20 96" stroke="#fff" strokeOpacity=".35" strokeWidth="4" strokeLinecap="round" fill="none" />
+      <path
+        d="M62 38c-2 40 4 74 20 96"
+        stroke="#fff"
+        strokeOpacity=".35"
+        strokeWidth="4"
+        strokeLinecap="round"
+        fill="none"
+      />
       <path d="M100 160v100" stroke="#f3e6d3" strokeOpacity=".8" strokeWidth="5" strokeLinecap="round" />
       <ellipse cx="100" cy="266" rx="46" ry="8" fill="none" stroke="#f3e6d3" strokeOpacity=".8" strokeWidth="2.5" />
     </svg>

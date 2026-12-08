@@ -37,8 +37,8 @@ export function HomePage() {
               Vinhos para beber sem pressa, com <em>petiscos</em> e boa música.
             </h1>
             <p className="hero__lead">
-              {WINES.length} rótulos de {countries} países, {DISHES.length} petiscos da casa e uma agenda de
-              degustações e música ao vivo toda semana.
+              {WINES.length} rótulos de {countries} países, {DISHES.length} petiscos da casa e uma agenda de degustações
+              e música ao vivo toda semana.
             </p>
             <div className="hero__actions">
               <Link to="/carta" className="btn btn--light">

@@ -3,9 +3,7 @@ import { isStringArray, readJSON, STORAGE_KEYS, writeJSON } from '../lib/storage
 import { FavoritesContext, type FavoritesContextValue } from './FavoritesContext';
 
 export function FavoritesProvider({ children }: { children: ReactNode }) {
-  const [favorites, setFavorites] = useState<string[]>(() =>
-    readJSON(STORAGE_KEYS.favorites, [], isStringArray),
-  );
+  const [favorites, setFavorites] = useState<string[]>(() => readJSON(STORAGE_KEYS.favorites, [], isStringArray));
 
   useEffect(() => {
     writeJSON(STORAGE_KEYS.favorites, favorites);

@@ -33,8 +33,9 @@ describe('carta de vinhos', () => {
     expect(wine.alcohol).toBeGreaterThan(5);
     expect(wine.alcohol).toBeLessThan(25);
     expect(wine.priceBottle).toBeGreaterThan(0);
-    if (wine.priceGlass !== null) expect(wine.priceGlass).toBeLessThan(wine.priceBottle);
-    if (wine.vintage !== null) expect(wine.vintage).toBeLessThanOrEqual(new Date().getFullYear());
+    // Rótulos vendidos só em garrafa (taça null) e sem safra (NV) passam pelas regras abaixo.
+    expect(wine.priceGlass ?? 0).toBeLessThan(wine.priceBottle);
+    expect(wine.vintage ?? 0).toBeLessThanOrEqual(new Date().getFullYear());
     expect(wine.pairings.length).toBeGreaterThan(0);
     for (const pairing of wine.pairings) expect(categoryIds).toContain(pairing);
   });
@@ -77,11 +78,15 @@ describe('agenda de eventos', () => {
       expect(start).not.toBeNull();
 
       const dates =
-        event.schedule.type === 'date' ? [parseISODate(event.schedule.date)] : (event.schedule.exceptions ?? []).map(parseISODate);
+        event.schedule.type === 'date'
+          ? [parseISODate(event.schedule.date)]
+          : (event.schedule.exceptions ?? []).map(parseISODate);
       for (const date of dates) expect(date).not.toBeNull();
 
       const weekday =
-        event.schedule.type === 'weekly' ? event.schedule.weekday : (parseISODate(event.schedule.date) as Date).getDay();
+        event.schedule.type === 'weekly'
+          ? event.schedule.weekday
+          : (parseISODate(event.schedule.date) as Date).getDay();
       const shift = getShift(weekday);
       expect(shift).not.toBeNull();
       expect(start).toBeGreaterThanOrEqual(shift?.open ?? Infinity);
@@ -102,9 +107,9 @@ describe('agenda de eventos', () => {
 describe('funcionamento e anúncios', () => {
   it('define o horário dos 7 dias da semana, com abertura antes do fechamento', () => {
     expect(OPENING_HOURS).toHaveLength(7);
-    for (const shift of OPENING_HOURS) {
-      if (shift) expect(shift.open).toBeLessThan(shift.close);
-    }
+    const shifts = OPENING_HOURS.filter((shift) => shift !== null);
+    expect(shifts.length).toBeGreaterThan(0);
+    for (const shift of shifts) expect(shift.open).toBeLessThan(shift.close);
   });
 
   it('possui peças publicitárias com ids únicos', () => {

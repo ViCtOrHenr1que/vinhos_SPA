@@ -119,7 +119,11 @@ export function MenuPage() {
               </label>
 
               <label className="checkbox">
-                <input type="checkbox" checked={filters.byGlass} onChange={(e) => update({ byGlass: e.target.checked })} />
+                <input
+                  type="checkbox"
+                  checked={filters.byGlass}
+                  onChange={(e) => update({ byGlass: e.target.checked })}
+                />
                 <span>Servido em taça</span>
               </label>
             </div>
@@ -130,7 +134,11 @@ export function MenuPage() {
               {results.length === 1 ? '1 rótulo encontrado' : `${results.length} rótulos encontrados`}
             </p>
             {hasActiveFilters(filters) && (
-              <button type="button" className="text-button" onClick={() => update({ ...DEFAULT_FILTERS, sort: filters.sort })}>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => update({ ...DEFAULT_FILTERS, sort: filters.sort })}
+              >
                 Limpar filtros
               </button>
             )}
