@@ -1,0 +1,8 @@
+# Gerados pelo build, pelos testes ou pelo npm
+dist
+coverage
+package-lock.json
+
+# Markdown fica fora da formatação automática: tabelas largas seriam realinhadas
+# a cada edição, gerando diffs ruidosos na documentação.
+*.md
