@@ -42,10 +42,10 @@ export function HomePage() {
             </p>
             <div className="hero__actions">
               <Link to="/carta" className="btn btn--light">
-                Ver a carta
+                Ver a carta de vinhos
               </Link>
               <Link to="/reservas" className="btn btn--outline-light">
-                Reservar mesa
+                Reservar mesa disponivel
               </Link>
             </div>
             <OpenStatusPill tone="dark" />
