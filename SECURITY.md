@@ -20,6 +20,10 @@ A aplicação não tem backend nem guarda credenciais: os dados do usuário (fav
 | Integridade e proveniência dos pacotes              | `npm audit signatures`               | Todo push e pull request   |
 | Credenciais no código e no histórico                | Gitleaks + secret scanning do GitHub | Todo push e pull request   |
 | Análise estática de segurança (SAST)                | CodeQL (`security-extended`)         | Todo push e pull request   |
-| Atualização de dependências e actions               | Dependabot                           | Semanalmente               |
+| Vulnerabilidades nos pacotes da imagem Docker       | Grype                                | Todo push e pull request   |
+| Atualização de dependências, actions e imagens base | Dependabot                           | Semanalmente               |
+
+A imagem Docker executa o nginx sem privilégios de root, contém apenas os arquivos estáticos do build e envia
+cabeçalhos de segurança (CSP, `X-Frame-Options`, `X-Content-Type-Options`, entre outros).
 
 Detalhes no [README](README.md#10-segurança).

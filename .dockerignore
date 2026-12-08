@@ -1,0 +1,14 @@
+# Só entra no contexto de build o necessário para compilar a aplicação.
+# Menos arquivos = build mais rápido e nenhum risco de copiar algo sensível.
+node_modules
+dist
+coverage
+.git
+.github
+.vscode
+.idea
+*.log
+.env
+.env.*
+Dockerfile
+.dockerignore
