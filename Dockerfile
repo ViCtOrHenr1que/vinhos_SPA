@@ -21,15 +21,25 @@ RUN npm run build
 
 # ---------- Estágio 2: execução ----------
 # Somente o nginx e os arquivos estáticos de dist/: sem Node, código-fonte ou node_modules.
-# A variante "unprivileged" executa o nginx como usuário comum (não root), na porta 8080.
-FROM nginxinc/nginx-unprivileged:1.30-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03 AS runtime
+# Imagem oficial do nginx, variante "slim": só o nginx, sem módulos extras (XML, imagens,
+# JavaScript) e as bibliotecas que eles trazem. Menos pacotes = menos vulnerabilidades.
+FROM nginx:1.30-alpine-slim@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff40bd28ee898fbd7ee7f900 AS runtime
 
 LABEL org.opencontainers.image.title="Taça & Terroir" \
       org.opencontainers.image.description="SPA do bar de vinhos Taça & Terroir servida pelo nginx"
 
+# Aplica as correções de segurança do Alpine publicadas depois da imagem base
+# (o nginx continua na versão fixada pela imagem) e entrega ao usuário nginx o
+# diretório de cache, o único fora de /tmp em que o nginx pode precisar escrever.
+RUN apk upgrade --no-cache \
+    && chown -R nginx:nginx /var/cache/nginx
+
+COPY docker/nginx-sem-root.conf /etc/nginx/nginx.conf
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 
+# Executa sem privilégios de root (101 = usuário nginx). A porta 8080 não exige root.
+USER 101
 EXPOSE 8080
 
 # O Docker marca o container como "healthy" ou "unhealthy" consultando /healthz.

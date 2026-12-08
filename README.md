@@ -530,13 +530,17 @@ O [`Dockerfile`](Dockerfile) tem dois estágios:
 
 1. **build** (`node:22-alpine`): instala as dependências com `npm ci` e executa `npm run build`, gravando o commit
    recebido em `APP_COMMIT` no `version.json`;
-2. **execução** (`nginxinc/nginx-unprivileged`): recebe apenas o `dist/` e a configuração do nginx. Não há Node,
-   código-fonte nem `node_modules` na imagem final.
+2. **execução** (`nginx:1.30-alpine-slim`, imagem oficial do nginx): recebe apenas o `dist/` e a configuração do
+   nginx. Não há Node, código-fonte nem `node_modules` na imagem final.
 
 Decisões de segurança e operação:
 
 - imagens base **fixadas por digest** e atualizadas pelo Dependabot;
-- nginx executado **sem root**, na porta 8080;
+- variante **slim** do nginx, sem módulos extras (XML, imagens, JavaScript) nem as bibliotecas que eles trazem: são
+  cerca de 20 pacotes, contra 70 na variante completa, e portanto menos vulnerabilidades possíveis;
+- **`apk upgrade`** no build, que aplica as correções de segurança do Alpine publicadas depois da imagem base;
+- nginx executado **sem root** (usuário `nginx`, uid 101), na porta 8080, com a configuração principal ajustada em
+  [`docker/nginx-sem-root.conf`](docker/nginx-sem-root.conf) (PID e arquivos temporários em `/tmp`);
 - [`docker/nginx.conf`](docker/nginx.conf) com cabeçalhos de segurança (CSP, `X-Frame-Options`,
   `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), versão do nginx oculta, gzip, cache longo só para
   arquivos com hash e 404 para arquivos inexistentes;
@@ -647,7 +651,9 @@ Ajustes feitos uma vez, nas configurações do repositório (_Settings_):
 ├── actions/preparar-ambiente/ # Action composta: Node + node_modules do cache
 ├── dependabot.yml            # Atualizações semanais (npm, actions, imagens Docker)
 └── pull_request_template.md
-docker/nginx.conf             # Servidor da imagem Docker
+docker/
+├── nginx.conf                # Site servido pela imagem Docker (cabeçalhos, cache, rotas)
+└── nginx-sem-root.conf       # Configuração principal do nginx para rodar sem root
 scripts/
 ├── health-check.mjs          # Verificação da aplicação publicada (smoke test e monitoramento)
 └── ci/

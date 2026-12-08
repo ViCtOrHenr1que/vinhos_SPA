@@ -58,7 +58,7 @@ updates:
       - dependency-name: node
         update-types: ['version-update:semver-major']
       # No nginx, minors ímpares são a linha "mainline"; o projeto segue a linha estável.
-      - dependency-name: nginxinc/nginx-unprivileged
+      - dependency-name: nginx
         update-types: ['version-update:semver-minor']
     groups:
       imagens:
