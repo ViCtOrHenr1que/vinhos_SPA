@@ -10,6 +10,9 @@ export function Layout() {
   // Ao trocar de página, volta ao topo, como numa navegação tradicional.
   useEffect(() => {
     window.scrollTo(0, 0);
+    // `pathname` não é usado no corpo do efeito: ele está nas dependências justamente
+    // para disparar o efeito a cada troca de rota.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [pathname]);
 
   // Com HashRouter, um href="#conteudo" trocaria a rota; por isso o foco é feito via JS.

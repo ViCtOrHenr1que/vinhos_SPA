@@ -6,6 +6,9 @@ import { GlassIcon } from './Icons';
 
 const dayName = (day: number) => WEEKDAY_NAMES[day] ?? '';
 
+/** Calculado uma vez, ao carregar a página, e não a cada renderização. */
+const CURRENT_YEAR = new Date().getFullYear();
+
 /** Segunda a domingo, agrupando dias consecutivos com o mesmo horário. */
 function summarizeHours(): { days: string; hours: string }[] {
   const order = [1, 2, 3, 4, 5, 6, 0];
@@ -63,7 +66,7 @@ export function Footer() {
           <strong>Beba com moderação.</strong> Venda e consumo de bebidas alcoólicas proibidos para menores de 18 anos.
         </p>
         <p>
-          © {new Date().getFullYear()} {BAR.name}. Projeto acadêmico: estabelecimento, rótulos e anunciantes são fictícios.
+          © {CURRENT_YEAR} {BAR.name}. Projeto acadêmico: estabelecimento, rótulos e anunciantes são fictícios.
         </p>
       </div>
     </footer>

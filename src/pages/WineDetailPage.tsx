@@ -100,10 +100,10 @@ export function WineDetailPage() {
 
               <h2 className="detail__subtitle">Harmoniza com</h2>
               <ul className="tag-list">
-                {wine.pairings.map((id) => (
-                  <li key={id}>
-                    <Link to={`/harmonizacao?prato=${id}`} className="tag tag--link">
-                      {findCategory(id)?.label ?? id}
+                {wine.pairings.map((categoryId) => (
+                  <li key={categoryId}>
+                    <Link to={`/harmonizacao?prato=${categoryId}`} className="tag tag--link">
+                      {findCategory(categoryId)?.label ?? categoryId}
                     </Link>
                   </li>
                 ))}
