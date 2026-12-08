@@ -9,14 +9,13 @@ import { WineBottle } from '../components/WineBottle';
 import { WineGlassArt } from '../components/WineGlassArt';
 import { BAR, OPENING_HOURS } from '../data/bar';
 import { EVENTS } from '../data/events';
-import { DISHES } from '../data/pairing';
 import { WINES } from '../data/wines';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { getOccurrences } from '../lib/events';
 import { formatCurrency } from '../lib/format';
 import { formatShift } from '../lib/hours';
 import { WEEKDAY_NAMES } from '../lib/labels';
-import { getCountries, getWineOfTheWeek } from '../lib/wines';
+import { getWineOfTheWeek } from '../lib/wines';
 
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -25,7 +24,6 @@ export function HomePage() {
   const [today] = useState(() => new Date());
   const wine = getWineOfTheWeek(WINES, today);
   const upcoming = getOccurrences(EVENTS, today, 45).slice(0, 3);
-  const countries = getCountries(WINES).length;
 
   return (
     <>
@@ -36,10 +34,6 @@ export function HomePage() {
             <h1 className="hero__title">
               Vinhos para beber sem pressa, com <em>petiscos</em> e boa música.
             </h1>
-            <p className="hero__lead">
-              {WINES.length} rótulos de {countries} países, {DISHES.length} petiscos da casa e uma agenda de degustações
-              e música ao vivo toda semana.
-            </p>
             <div className="hero__actions">
               <Link to="/carta" className="btn btn--light">
                 Ver a carta de vinhos
