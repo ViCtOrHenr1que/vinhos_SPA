@@ -5,7 +5,7 @@
 
 # ---------- Estágio 1: build ----------
 # Mesma versão de Node do CI (.nvmrc). Este estágio não vai para a imagem final.
-FROM node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS build
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 WORKDIR /app
 
 # Dependências primeiro: esta camada só é refeita quando o package.json ou o lockfile mudam.
@@ -23,7 +23,7 @@ RUN npm run build
 # Somente o nginx e os arquivos estáticos de dist/: sem Node, código-fonte ou node_modules.
 # Imagem oficial do nginx, variante "slim": só o nginx, sem módulos extras (XML, imagens,
 # JavaScript) e as bibliotecas que eles trazem. Menos pacotes = menos vulnerabilidades.
-FROM nginx:1.30-alpine-slim@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff40bd28ee898fbd7ee7f900 AS runtime
+FROM nginx:1.30-alpine-slim@sha256:2192246648c6f5e77d39051cc572201eca0eb006a4bad0347eeab4768415b682 AS runtime
 
 LABEL org.opencontainers.image.title="Taça & Terroir" \
       org.opencontainers.image.description="SPA do bar de vinhos Taça & Terroir servida pelo nginx"
